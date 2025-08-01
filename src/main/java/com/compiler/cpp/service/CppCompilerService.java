@@ -2,6 +2,7 @@ package com.compiler.cpp.service;
 
 import com.compiler.cpp.dto.CodeRequest;
 import com.compiler.cpp.dto.CodeResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +14,7 @@ import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
 
 @Service
+@Slf4j
 public class CppCompilerService {
     private static final String WORK_DIR = "/tmp/cpp-compiler/";
     private static final String DOCKER_IMAGE = "cpp-compiler";
@@ -50,12 +52,13 @@ public class CppCompilerService {
 
     private void cleanupFiles(String workDir) {
         try {
-            Files.walk(Paths.get(workDir))
+            Path path = Paths.get(workDir);
+            Files.walk(path)
                     .map(Path::toFile)
                     .forEach(File::delete);
-            Files.deleteIfExists(Paths.get(workDir));
+            Files.deleteIfExists(path);
         } catch (IOException e) {
-            System.err.println("Error cleaning up files: " + e.getMessage());
+            log.error("Error cleaning up files in directory {}: {}", workDir, e.getMessage());
         }
     }
 
@@ -77,6 +80,7 @@ public class CppCompilerService {
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Error during compilation in cpp: {}", e.getMessage());
             return ResponseEntity.status(500).body("Error during compilation: " + e.getMessage());
         } finally {
             cleanupFiles(WORK_DIR);
